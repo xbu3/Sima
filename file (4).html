@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080910">
+  <title>A Garden That Grew for Sima</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #080910;
+    }
+    body {
+      display: grid;
+      place-items: center;
+    }
+    canvas {
+      display: block;
+      width: min(100vw, 68.57vh);
+      height: min(100vh, 145.83vw);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+</head>
+<body>
+<canvas id="garden" width="480" height="700" aria-label="A midnight pixel-art garden surrounding the name Sima"></canvas>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("garden");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+
+  const W = canvas.width, H = canvas.height;
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const pick = array => array[Math.floor(Math.random() * array.length)];
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+  const palette = {
+    rose:    ["#731c43", "#b83263", "#ec6680", "#ffb0a4", "#ffd1b6"],
+    peony:   ["#922b60", "#d64e82", "#f58eaa", "#ffc4c4", "#ffe0d2"],
+    lily:    ["#a9b5b0", "#e8eadc", "#fff5df", "#ffd5dd", "#d9a0c1"],
+    daisy:   ["#fff4de", "#fffdf0", "#f3c548", "#a56824"],
+    sun:     ["#9c4e27", "#d88831", "#f3ba40", "#ffe36c", "#fff19a"],
+    blue:    ["#244e91", "#3d78c3", "#79b9eb", "#b1e6f1"],
+    purple:  ["#553478", "#8050a0", "#b77ccc", "#e0b0e5"],
+    leaves:  ["#173d32", "#246147", "#398054", "#69a35a", "#a6bd68"],
+    stem:    ["#22523d", "#36724b", "#67914e"]
+  };
+
+  const flowers = [];
+  const stars = [];
+  const motes = [];
+  const start = performance.now();
+
+  // Hand-built 5x7 letterforms keep the title genuinely pixelated.
+  const glyphs = {
+    S: ["11111","10000","10000","11110","00001","00001","11110"],
+    i: ["00100","00000","01100","00100","00100","00100","01110"],
+    m: ["00000","00000","11010","10101","10101","10101","10101"],
+    a: ["00000","00000","01110","00001","01111","10001","01111"]
+  };
+
+  const titleScale = 8;
+  const letterGap = 4;
+  const titleWidth = (5 * 4 + letterGap * 3) * titleScale;
+  const titleX = Math.round((W - titleWidth) / 2);
+  const titleY = 334;
+
+  function addStarfield() {
+    for (let i = 0; i < 95; i++) {
+      stars.push({
+        x: rand(8, W - 8), y: rand(12, H - 12),
+        size: Math.random() < 0.82 ? 1 : 2,
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.5, 1.5),
+        gold: Math.random() < 0.35
+      });
+    }
+    for (let i = 0; i < 38; i++) {
+      motes.push({
+        x: rand(25, W - 25), y: rand(30, H - 30),
+        phase: rand(0, Math.PI * 2),
+        drift: rand(2, 9),
+        delay: rand(7, 19)
+      });
+    }
+  }
+
+  function makeGarden() {
+    // Loose, uneven oval: keep its middle open for the title.
+    const kinds = ["rose","peony","lily","daisy","sun","blue","purple"];
+    const count = 45;
+
+    for (let i = 0; i < count; i++) {
+      const angle = rand(0, Math.PI * 2);
+      const radius = rand(122, 218);
+      const x = W / 2 + Math.cos(angle) * radius * rand(0.79, 1.06);
+      const y = 350 + Math.sin(angle) * radius * rand(0.82, 1.05);
+
+      if (x < 18 || x > W - 18 || y < 48 || y > H - 20) continue;
+
+      const kind = i < 13 ? pick(["rose","peony","lily","sun"]) : pick(kinds);
+      const focal = Math.random() < 0.19;
+      flowers.push({
+        x, y,
+        kind,
+        size: focal ? rand(1.25, 1.65) : rand(0.72, 1.18),
+        angle: rand(-0.45, 0.45),
+        phase: rand(2.2, 13),
+        stemLength: rand(24, 77),
+        bend: rand(-23, 23),
+        leafSide: Math.random() < 0.5 ? -1 : 1,
+        seed: rand(0, 1000)
+      });
+    }
+  }
+
+  function pixel(x, y, color, size = 1) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(size)), Math.max(1, Math.round(size)));
+  }
+
+  function drawBackground(t) {
+    ctx.fillStyle = "#080910";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle midnight-blue haze, built from square-edged color blocks.
+    for (let y = 0; y < H; y += 8) {
+      const d = Math.abs(y - 355) / H;
+      ctx.fillStyle = `rgba(20, 24, 47, ${Math.max(0, 0.13 - d * 0.12)})`;
+      ctx.fillRect(0, y, W, 8);
+    }
+
+    for (const s of stars) {
+      const twinkle = 0.35 + 0.65 * ((Math.sin(t * s.speed + s.phase) + 1) / 2);
+      pixel(s.x, s.y, s.gold
+        ? `rgba(255,210,112,${twinkle * 0.62})`
+        : `rgba(173,193,231,${twinkle * 0.48})`, s.size);
+    }
+
+    for (const m of motes) {
+      if (t < m.delay) continue;
+      const a = 0.25 + 0.45 * ((Math.sin(t * 0.8 + m.phase) + 1) / 2);
+      const x = m.x + Math.sin(t * 0.28 + m.phase) * m.drift;
+      const y = m.y + Math.cos(t * 0.23 + m.phase) * m.drift;
+      pixel(x, y, `rgba(255,207,104,${a})`, 2);
+    }
+  }
+
+  function titleProgress(t) {
+    const u = clamp(t / 4.3, 0, 1);
+    return u < 0.78 ? (u / 0.78) * 1.08 : 1.08 - 0.08 * ((u - 0.78) / 0.22);
+  }
+
+  function drawTitle(t) {
+    const p = titleProgress(t);
+    const breath = 0.91 + 0.09 * Math.sin(t * 1.05);
+    const scale = p * breath;
+    const cx = W / 2, cy = titleY + 28;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+
+    // Pixel-built golden aura.
+    const glow = 0.11 + 0.06 * (Math.sin(t * 0.9) + 1);
+    ctx.fillStyle = `rgba(255,176,61,${glow})`;
+    ctx.fillRect(titleX - 16, titleY - 14, titleWidth + 32, 86);
+    ctx.fillStyle = `rgba(255,205,106,${glow * 0.65})`;
+    ctx.fillRect(titleX - 8, titleY - 7, titleWidth + 16, 72);
+
+    const letters = ["S","i","m","a"];
+    letters.forEach((letter, index) => {
+      const gx = titleX + index * (5 + letterGap) * titleScale;
+      const pattern = glyphs[letter];
+
+      pattern.forEach((row, py) => {
+        [...row].forEach((bit, px) => {
+          if (bit !== "1") return;
+          const x = gx + px * titleScale;
+          const y = titleY + py * titleScale;
+
+          // Gold outline pixels around each white block pixel.
+          ctx.fillStyle = "#b87524";
+          for (let ox = -1; ox <= 1; ox++) {
+            for (let oy = -1; oy <= 1; oy++) {
+              if (ox !== 0 || oy !== 0) {
+                ctx.fillRect(x + ox * 2, y + oy * 2, titleScale, titleScale);
+              }
+            }
+          }
+          ctx.fillStyle = "#fff8e9";
+          ctx.fillRect(x, y, titleScale, titleScale);
+          ctx.fillStyle = "rgba(255,224,155,0.55)";
+          ctx.fillRect(x, y, titleScale, 2);
+        });
+      });
+    });
+
+    // A narrow pixel shimmer sweeps over the letters occasionally.
+    const sweep = ((t * 31) % (titleWidth + 80)) - 40;
+    if (t > 4.3 && sweep < titleWidth + 20) {
+      ctx.fillStyle = "rgba(255,229,156,0.25)";
+      for (let y = titleY - 4; y < titleY + 60; y += 4) {
+        const x = titleX + sweep + Math.sin(y * 0.12) * 4;
+        ctx.fillRect(x, y, 3, 3);
+      }
+    }
+
+    // Occasional tiny gold pixels near the lettering.
+    for (let i = 0; i < 7; i++) {
+      const phase = t * 1.2 + i * 2.4;
+      const x = cx + Math.cos(phase) * rand(72, 115);
+      const y = cy + Math.sin(phase * 0.83) * rand(25, 53);
+      pixel(x, y, `rgba(255,210,111,${0.35 + 0.45 * Math.sin(phase) ** 2})`, 2);
+    }
+    ctx.restore();
+  }
+
+  function drawLeaf(x, y, direction, scale, color) {
+    const s = Math.max(2, Math.round(4 * scale));
+    pixel(x, y, color[1], s);
+    pixel(x + direction * s, y - s, color[2], s);
+    pixel(x + direction * s * 2, y - s, color[3], s);
+    pixel(x + direction * s, y - s * 2, color[2], s);
+  }
+
+  function petalCluster(f, x, y, openness, t) {
+    const colors = palette[f.kind];
+    const size = f.size;
+    const petals = f.kind === "lily" ? 6
+      : f.kind === "daisy" || f.kind === "sun" ? 10
+      : f.kind === "blue" || f.kind === "purple" ? 5 : 9;
+
+    const bloom = clamp(openness, 0, 1);
+    if (bloom <= 0) return;
+
+    const petalRadius = (f.kind === "peony" || f.kind === "rose" ? 9 : 8) * size * bloom;
+    const centerColor = f.kind === "sun" || f.kind === "daisy" ? colors[3] :
+                        f.kind === "lily" ? colors[1] : colors[1];
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(f.angle + Math.sin(t * 0.8 + f.seed) * 0.035);
+
+    for (let i = 0; i < petals; i++) {
+      const a = (i / petals) * Math.PI * 2;
+      const px = Math.cos(a) * petalRadius;
+      const py = Math.sin(a) * petalRadius;
+
+      if (f.kind === "lily") {
+        pixel(px - 2 * size, py - 5 * size, colors[2], 5 * size);
+        pixel(px - 1 * size, py - 2 * size, colors[1], 4 * size);
+        pixel(px, py, colors[3], 2 * size);
+      } else if (f.kind === "daisy" || f.kind === "sun") {
+        const c = colors[(i % 3) + 1] || colors[2];
+        pixel(px - 2 * size, py - 2 * size, c, 5 * size);
+        pixel(px, py - 3 * size, colors[2], 3 * size);
+      } else if (f.kind === "blue" || f.kind === "purple") {
+        pixel(px - size, py - size, colors[2], 4 * size);
+        pixel(px, py - 2 * size, colors[3], 2 * size);
+      } else {
+        // Layered petal blocks give roses and peonies varied, folded depth.
+        const shade = colors[1 + (i % Math.max(2, colors.length - 2))];
+        pixel(px - 3 * size, py - 2 * size, shade, 6 * size);
+        pixel(px - 2 * size, py - 4 * size, colors[2], 3 * size);
+        if (i % 2 === 0) pixel(px, py, colors[3], 2 * size);
+      }
+    }
+
+    const centerSize = (f.kind === "sun" ? 8 : f.kind === "daisy" ? 5 : 4) * size;
+    pixel(-centerSize / 2, -centerSize / 2, centerColor, centerSize);
+    if (f.kind === "sun") {
+      pixel(-2 * size, -2 * size, "#62351f", 2 * size);
+      pixel(2 * size, size, "#62351f", 2 * size);
+      pixel(-size, 2 * size, "#b87831", 2 * size);
+    } else if (f.kind === "rose" || f.kind === "peony") {
+      pixel(-size, -size, colors[0], 2 * size);
+      pixel(0, size, colors[2], 2 * size);
+    }
+    ctx.restore();
+  }
+
+  function drawFlower(f, t) {
+    const grow = clamp((t - f.phase) / 5.2, 0, 1);
+    if (grow <= 0) return;
+
+    const dx = f.x - W / 2, dy = f.y - 350;
+    const length = f.stemLength * grow;
+    const stemX = f.x - dx * 0.27 + f.bend * 0.45;
+    const stemY = f.y - dy * 0.26 + (dy < 0 ? 12 : -12);
+    const endX = f.x + f.bend * 0.32;
+    const endY = f.y + (dy < 0 ? 7 : -7);
+
+    // Draw the stem progressively in small square segments.
+    const segments = Math.max(1, Math.floor(length / 3));
+    for (let i = 0; i < segments; i++) {
+      const q = i / segments;
+      const x = stemX + (endX - stemX) * q;
+      const y = stemY + (endY - stemY) * q;
+      pixel(x, y, palette.stem[i % 3], 3);
+    }
+
+    const leafCount = Math.floor(grow * 3);
+    for (let i = 0; i < leafCount; i++) {
+      const q = 0.25 + i * 0.22;
+      const x = stemX + (endX - stemX) * q;
+      const y = stemY + (endY - stemY) * q;
+      const side = (i % 2 ? -1 : 1) * f.leafSide;
+      drawLeaf(x, y, side, f.size, palette.leaves);
+    }
+
+    const bud = clamp((t - f.phase - 2.6) / 2.3, 0, 1);
+    if (bud < 1) {
+      pixel(endX - 2, endY - 2, "#7b9b4b", 5 * f.size);
+      pixel(endX, endY - 3, "#a8ba5f", 2 * f.size);
+    }
+    petalCluster(f, endX, endY, bud, t);
+  }
+
+  function drawOccasionalSparkles(t) {
+    for (let i = 0; i < 8; i++) {
+      const phase = t * 0.43 + i * 1.93;
+      const x = 240 + Math.cos(phase) * (155 + 20 * Math.sin(i * 3));
+      const y = 350 + Math.sin(phase * 1.13) * 225;
+      const flash = Math.sin(t * 1.7 + i * 2.8);
+      if (flash > 0.87) {
+        pixel(x, y, "#fff0bc", 3);
+        pixel(x - 3, y + 1, "#d69a45", 1);
+        pixel(x + 4, y + 1, "#d69a45", 1);
+      }
+    }
+  }
+
+  function frame(now) {
+    const t = (now - start) / 1000;
+    drawBackground(t);
+    drawTitle(t);
+    flowers.forEach(f => drawFlower(f, t));
+    drawOccasionalSparkles(t);
+    requestAnimationFrame(frame);
+  }
+
+  addStarfield();
+  makeGarden();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
