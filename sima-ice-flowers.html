@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#061326" />
+  <title>Sima ✦</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    :root {
+      --night: #061326;
+      --ice: #bfeaff;
+      --gold: #ffd879;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100svh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: white;
+      background:
+        radial-gradient(ellipse at 50% 47%, rgba(27, 91, 139, .34), transparent 48%),
+        radial-gradient(ellipse at 50% 110%, rgba(39, 128, 184, .16), transparent 55%),
+        linear-gradient(180deg, #020916 0%, #071a31 58%, #061326 100%);
+      font-family: Georgia, serif;
+    }
+    #scene { position: relative; width: 100%; height: 100svh; min-height: 520px; overflow: hidden; isolation: isolate; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #stars { z-index: 0; }
+    #snow { z-index: 3; }
+    .aurora {
+      position: absolute; z-index: 0; width: 70vw; height: 42vw; min-height: 240px;
+      left: 15%; top: 2%; border-radius: 50%; filter: blur(65px);
+      background: radial-gradient(ellipse, rgba(60, 163, 216, .13), transparent 68%);
+      animation: aurora 9s ease-in-out infinite alternate;
+    }
+    @keyframes aurora { from { transform: translate(-4%, 0) scale(.92); opacity: .45; } to { transform: translate(5%, 7%) scale(1.12); opacity: .85; } }
+    .content {
+      position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px 16px 70px;
+    }
+    h1 {
+      position: relative; z-index: 2; margin: 0 0 12px;
+      color: #fff; text-align: center; white-space: nowrap;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      font-size: clamp(2rem, 8.8vw, 5.7rem); line-height: 1.45; letter-spacing: .045em;
+      -webkit-text-stroke: 1px rgba(255,255,255,.9);
+      text-shadow:
+        0 0 2px #fff,
+        0 0 8px rgba(255,255,255,.9),
+        0 0 17px rgba(255,220,143,.95),
+        0 0 34px rgba(255,190,75,.82),
+        0 0 58px rgba(255,177,52,.5),
+        3px 4px 0 rgba(120, 76, 20, .42);
+      animation: titleGlow 3.4s ease-in-out infinite alternate;
+    }
+    @keyframes titleGlow {
+      from { filter: brightness(.96); text-shadow: 0 0 2px #fff, 0 0 7px #fff, 0 0 15px #ffd879, 0 0 30px rgba(255,190,75,.65), 3px 4px 0 rgba(120,76,20,.42); }
+      to { filter: brightness(1.12); text-shadow: 0 0 3px #fff, 0 0 11px #fff, 0 0 24px #ffe6a8, 0 0 48px #ffc45e, 0 0 76px rgba(255,177,52,.68), 3px 4px 0 rgba(120,76,20,.35); }
+    }
+    .garden {
+      position: relative; width: min(820px, 96vw); height: min(330px, 43vh); min-height: 210px;
+      margin-top: 10px; overflow: visible;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 100%);
+    }
+    .stem {
+      position: absolute; bottom: 0; left: 50%; width: var(--stem-w, 3px); height: var(--stem-h);
+      transform-origin: bottom center; transform: translateX(-50%) scaleY(0) rotate(var(--lean));
+      border-radius: 99px; background: linear-gradient(90deg, #174b62, #72c9df 48%, #286c81);
+      box-shadow: 0 0 8px rgba(107,220,255,.22);
+      animation: grow 2.1s cubic-bezier(.2,.75,.2,1) var(--delay) forwards;
+    }
+    @keyframes grow { to { transform: translateX(-50%) scaleY(1) rotate(var(--lean)); } }
+    .leaf {
+      position: absolute; width: 18px; height: 9px; top: var(--leaf-y); left: 50%;
+      background: linear-gradient(135deg, #b4f1ef, #3e9cb1); border: 1px solid rgba(211,250,255,.55);
+      border-radius: 100% 0 100% 0; transform: rotate(var(--leaf-r)); opacity: 0;
+      animation: leafIn .7s ease-out calc(var(--delay) + 1.05s) forwards;
+    }
+    @keyframes leafIn { to { opacity: .9; } }
+    .flower {
+      position: absolute; left: 50%; top: 0; width: var(--size); height: var(--size);
+      transform: translate(-50%, -50%) scale(0); animation: bloom .8s cubic-bezier(.2,.9,.3,1.25) calc(var(--delay) + 1.45s) forwards;
+      filter: drop-shadow(0 0 7px rgba(142,225,255,.48));
+    }
+    @keyframes bloom { to { transform: translate(-50%, -50%) scale(1); } }
+    .petal {
+      position: absolute; left: 50%; top: 50%; width: 35%; height: 49%;
+      transform-origin: 50% 100%; border-radius: 55% 55% 38% 38%;
+      transform: translate(-50%, -100%) rotate(var(--rot));
+      background: var(--petal); border: 1px solid rgba(255,255,255,.65);
+      box-shadow: inset -2px -3px 5px rgba(24,77,115,.22), 0 0 7px rgba(197,241,255,.18);
+    }
+    .center {
+      position: absolute; left: 50%; top: 50%; width: 24%; height: 24%; border-radius: 50%;
+      transform: translate(-50%,-50%); background: radial-gradient(circle at 35% 30%, #fff9d7, #f3c76c 62%, #b57b37);
+      border: 1px solid rgba(255,255,255,.8); box-shadow: 0 0 8px rgba(255,226,150,.85);
+    }
+    .sparkle { position: absolute; color: #e5f9ff; opacity: .0; text-shadow: 0 0 10px #8cddff; animation: sparkle 3.5s ease-in-out infinite; }
+    @keyframes sparkle { 0%,100% { opacity: 0; transform: scale(.55) rotate(0); } 45% { opacity: .85; transform: scale(1) rotate(45deg); } }
+    .ground-glow {
+      position: absolute; bottom: -15px; left: 15%; width: 70%; height: 42px; border-radius: 50%;
+      background: rgba(75,190,230,.18); filter: blur(24px);
+    }
+    .hint { position: absolute; bottom: 25px; z-index: 4; color: rgba(203,235,248,.58); font: 10px/1.5 Georgia, serif; letter-spacing: .22em; text-transform: uppercase; }
+    @media (max-width: 520px) {
+      .content { padding-bottom: 48px; }
+      .garden { height: 31vh; min-height: 190px; margin-top: 20px; }
+      h1 { font-size: clamp(1.65rem, 9vw, 3rem); }
+      .hint { bottom: 17px; font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main id="scene" aria-label="Sima, surrounded by an icy garden of blooming flowers and falling snow">
+    <div class="aurora"></div>
+    <canvas id="stars"></canvas>
+    <div class="content">
+      <h1>Sima</h1>
+      <section class="garden" id="garden" aria-hidden="true">
+        <div class="ground-glow"></div>
+      </section>
+    </div>
+    <canvas id="snow"></canvas>
+    <div class="hint">a little winter magic</div>
+  </main>
+  <script>
+    (() => {
+      const garden = document.getElementById('garden');
+      // Each plant has its own height, lean, bloom time, and flower shape.
+      const plants = [
+        {x:8,h:35,s:25,l:-13,t:0.05,c:['#e9fbff','#a9e4f7','#d5f5ff'],p:5},
+        {x:17,h:57,s:29,l:10,t:.35,c:['#d5f4ff','#86c9ed','#effcff'],p:6},
+        {x:25,h:43,s:22,l:-8,t:.18,c:['#f4fdff','#c4eaff','#8ecbe8'],p:5},
+        {x:34,h:76,s:35,l:8,t:.55,c:['#dff8ff','#8ac9ed','#f7fdff'],p:7},
+        {x:42,h:52,s:25,l:-9,t:.28,c:['#b9e7fa','#f0fbff','#8bc5e7'],p:6},
+        {x:50,h:95,s:43,l:0,t:.72,c:['#f7fdff','#b6e8fb','#d7f5ff'],p:8},
+        {x:58,h:61,s:30,l:9,t:.42,c:['#d5f5ff','#9bd9ef','#f6fdff'],p:6},
+        {x:67,h:80,s:36,l:-8,t:.85,c:['#e8faff','#a4d8f3','#d1efff'],p:7},
+        {x:76,h:48,s:24,l:11,t:.22,c:['#f7fdff','#b2e4f8','#82c2e5'],p:5},
+        {x:85,h:66,s:31,l:-10,t:.62,c:['#d9f5ff','#91d0ed','#f6fdff'],p:6},
+        {x:94,h:39,s:22,l:8,t:.48,c:['#effcff','#a5dcf4','#d5f3ff'],p:5}
+      ];
+      plants.forEach((p, i) => {
+        const stem = document.createElement('div');
+        stem.className = 'stem';
+        stem.style.left = p.x + '%';
+        stem.style.setProperty('--stem-h', p.h + '%');
+        stem.style.setProperty('--lean', p.l + 'deg');
+        stem.style.setProperty('--delay', p.t + 's');
+        stem.style.setProperty('--stem-w', (i % 3 === 0 ? 4 : 3) + 'px');
+        const leafA = document.createElement('i'); leafA.className = 'leaf';
+        leafA.style.setProperty('--leaf-y', '58%'); leafA.style.setProperty('--leaf-r', '-35deg');
+        const leafB = document.createElement('i'); leafB.className = 'leaf'; leafB.style.left = 'auto'; leafB.style.right = '50%';
+        leafB.style.setProperty('--leaf-y', '34%'); leafB.style.setProperty('--leaf-r', '125deg');
+        stem.append(leafA, leafB);
+        const bloom = document.createElement('div'); bloom.className = 'flower';
+        bloom.style.setProperty('--size', p.s + 'px'); bloom.style.setProperty('--delay', p.t + 's');
+        for (let n = 0; n < p.p; n++) {
+          const petal = document.createElement('i'); petal.className = 'petal';
+          petal.style.setProperty('--rot', (360 / p.p * n) + 'deg');
+          petal.style.setProperty('--petal', p.c[n % p.c.length]); bloom.appendChild(petal);
+        }
+        const center = document.createElement('i'); center.className = 'center'; bloom.appendChild(center);
+        stem.appendChild(bloom); garden.appendChild(stem);
+      });
+      // Tiny icy glints around the flowers.
+      for (let i = 0; i < 13; i++) {
+        const glint = document.createElement('span'); glint.className = 'sparkle'; glint.textContent = i % 2 ? '✧' : '✦';
+        glint.style.left = (7 + (i * 17) % 88) + '%'; glint.style.top = (13 + (i * 23) % 75) + '%';
+        glint.style.fontSize = (8 + i % 8) + 'px'; glint.style.animationDelay = (i * .37) + 's'; garden.appendChild(glint);
+      }
+      function makeCanvas(id, draw) {
+        const canvas = document.getElementById(id), ctx = canvas.getContext('2d');
+        let w, h, particles = [];
+        function resize() {
+          const dpr = Math.min(devicePixelRatio || 1, 2); w = canvas.clientWidth; h = canvas.clientHeight;
+          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+          particles = Array.from({length: id === 'snow' ? Math.min(105, Math.floor(w / 7)) : Math.min(95, Math.floor(w / 9))}, () => ({
+            x: Math.random()*w, y: Math.random()*h, r: id === 'snow' ? .7+Math.random()*2 : .5+Math.random()*1.5,
+            v: id === 'snow' ? .35+Math.random()*1.05 : .08+Math.random()*.28, a: .2+Math.random()*.65, drift: (Math.random()-.5)*.45, phase: Math.random()*6.28
+          }));
+        }
+        function frame(time) {
+          ctx.clearRect(0,0,w,h);
+          particles.forEach(p => {
+            if (id === 'snow') {
+              p.y += p.v; p.x += p.drift + Math.sin(time*.0007+p.phase)*.28;
+              if (p.y > h+5) { p.y=-5; p.x=Math.random()*w; }
+              if (p.x < -5) p.x=w+5; if (p.x>w+5) p.x=-5;
+              ctx.fillStyle = `rgba(222,246,255,${p.a})`; ctx.shadowBlur = 7; ctx.shadowColor = 'rgba(157,222,255,.8)';
+            } else {
+              p.a = .25 + (Math.sin(time*.001+p.phase)+1)*.25;
+              ctx.fillStyle = `rgba(211,239,255,${p.a})`; ctx.shadowBlur = 5; ctx.shadowColor = '#8edaff';
+            }
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+          });
+          ctx.shadowBlur = 0; requestAnimationFrame(frame);
+        }
+        resize(); window.addEventListener('resize', resize); requestAnimationFrame(frame);
+      }
+      makeCanvas('stars'); makeCanvas('snow');
+    })();
+  </script>
+</body>
+</html>
